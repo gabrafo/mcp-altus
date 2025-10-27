@@ -1,5 +1,7 @@
 # MCP Altus
 
+**Vídeo demonstrativo:** https://www.youtube.com/watch?v=MWDJhmTF3OQ
+
 ## Visão Geral
 
 MCP Altus é uma plataforma completa de assistente de vendas baseado em IA que integra Google Gemini, Pipefy (CRM) e Calendly (agendamento). O sistema permite que usuários conversem naturalmente com um assistente inteligente que pode gerenciar leads, atualizar pipelines de vendas e agendar reuniões automaticamente.
