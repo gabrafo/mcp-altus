@@ -1,0 +1,92 @@
+<a href="#messages" class="skip-link">Pular para as mensagens</a>
+
+<div class="chat-container">
+  <header class="chat-header" role="banner">
+    <h1 class="chat-title">Altus Software - Consultora Virtual</h1>
+  </header>
+
+  <main class="chat-main" role="main">
+    <div
+      #messagesContainer
+      id="messages"
+      class="messages-container"
+      role="log"
+      aria-live="polite"
+      aria-relevant="additions"
+      aria-label="Histórico de mensagens"
+      tabindex="0">
+      
+      @if (messages.length === 0 && !loading) {
+        <div class="welcome" role="status">
+          <svg class="welcome-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <p>Olá! Sou a consultora virtual da Altus Software.</p>
+          <p>Como posso ajudá-lo com seu projeto de software?</p>
+        </div>
+      }
+
+      @for (message of messages; track message.timestamp) {
+        <article
+          class="message"
+          [class.message-user]="message.from === 'USER'"
+          [class.message-assistant]="message.from === 'ASSISTANT'"
+          [attr.aria-label]="message.from === 'USER' ? 'Você' : 'Assistente'">
+          
+          <div class="message-bubble">
+            <strong class="message-sender">
+              {{ message.from === 'USER' ? 'Você' : 'Consultora' }}
+            </strong>
+            <p class="message-text">{{ message.text }}</p>
+            <time class="message-time" [attr.datetime]="message.timestamp">
+              {{ message.timestamp | date:'HH:mm' }}
+            </time>
+          </div>
+        </article>
+      }
+
+      @if (loading) {
+        <div class="typing" role="status" aria-label="Processando mensagem">
+          <div class="typing-bubble">
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+            <span class="typing-dot"></span>
+          </div>
+          <span class="sr-only">Processando sua mensagem...</span>
+        </div>
+      }
+    </div>
+
+    <form
+      class="message-form"
+      (submit)="sendMessage(); $event.preventDefault()"
+      role="form"
+      aria-label="Enviar mensagem">
+      
+      <div class="input-wrapper">
+        <label for="message-input" class="sr-only">Digite sua mensagem</label>
+        <textarea
+          id="message-input"
+          [(ngModel)]="newMessage"
+          name="message"
+          (keypress)="handleKeyPress($event)"
+          [disabled]="loading"
+          placeholder="Digite sua mensagem..."
+          rows="1"
+          aria-label="Campo de mensagem"
+          aria-required="true"></textarea>
+      </div>
+
+      <button
+        type="submit"
+        class="btn-send"
+        [disabled]="!newMessage.trim() || loading"
+        aria-label="Enviar mensagem">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="22" y1="2" x2="11" y2="13"></line>
+          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+        </svg>
+      </button>
+    </form>
+  </main>
+</div>

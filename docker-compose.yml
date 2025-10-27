@@ -1,0 +1,91 @@
+services:
+  mongodb:
+    image: 'mongo:latest'
+    container_name: mongodb
+    environment:
+      - MONGO_INITDB_DATABASE=${MONGO_INITDB_DATABASE:-conversational_ai}
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_INITDB_ROOT_USERNAME:-admin}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_INITDB_ROOT_PASSWORD:-secret123}
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - network
+    command: ["mongod", "--quiet"]
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  mcp-server:
+    build:
+      context: ./mcp-server
+      dockerfile: Dockerfile
+    container_name: mcp-server
+    environment:
+      - SERVER_PORT=8081
+      - PIPEFY_API_URL=https://api.pipefy.com/graphql
+      - PIPEFY_API_TOKEN=${PIPEFY_API_TOKEN}
+      - PIPEFY_PIPE_ID=${PIPEFY_PIPE_ID}
+      - CALENDLY_API_TOKEN=${CALENDLY_API_TOKEN}
+      - CALENDLY_USER_URI=${CALENDLY_USER_URI}
+      - CALENDLY_EVENT_TYPE_URI=${CALENDLY_EVENT_TYPE_URI}
+    ports:
+      - '8081:8081'
+    networks:
+      - network
+    restart: unless-stopped
+
+  conversational-ai:
+    build:
+      context: ./conversational-ai
+      dockerfile: Dockerfile
+    container_name: conversational-ai
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      mcp-server:
+        condition: service_started
+    environment:
+      - SERVER_PORT=8080
+      - MONGODB_HOST=mongodb
+      - MONGODB_PORT=27017
+      - MONGODB_DATABASE=${MONGODB_DATABASE:-conversational_ai}
+      - MONGODB_USERNAME=${MONGODB_USERNAME:-admin}
+      - MONGODB_PASSWORD=${MONGODB_PASSWORD:-secret123}
+      - MCP_SERVER_URL=http://mcp-server:8081/sse
+      - MCP_CLIENT_ENABLED=true
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    ports:
+      - '8080:8080'
+    networks:
+      - network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    depends_on:
+      - conversational-ai
+    ports:
+      - '4200:80'
+    networks:
+      - network
+    restart: unless-stopped
+
+volumes:
+  mongodb_data:
+    driver: local
+    name: mongodb-data
+
+networks:
+  network:
+    driver: bridge
+    name: network
+
