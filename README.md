@@ -255,3 +255,199 @@ docker-compose up --build
 - Pipefy (CRM)
 - Calendly (agendamento)
 
+---
+
+# MCP Altus
+
+**Demo video:** [https://www.youtube.com/watch?v=MWDJhmTF3OQ](https://www.youtube.com/watch?v=MWDJhmTF3OQ)
+
+> **Note:** The demo video is in **Brazilian Portuguese (pt-BR)** and does not have subtitles in other languages.
+
+## Overview
+
+MCP Altus is a full-featured AI-powered sales assistant platform that integrates **Google Gemini**, **Pipefy (CRM)**, and **Calendly (scheduling)**. The system enables users to interact naturally with an intelligent assistant capable of managing leads, updating sales pipelines, and scheduling meetings automatically.
+
+## Architecture
+
+The application consists of 4 main components working together:
+
+```
+┌─────────────┐        ┌──────────────────────┐        ┌──────────────┐
+│   Frontend  │───────▶│  Conversational AI   │───────▶│  MCP Server  │
+│  (Angular)  │  HTTP  │   (Spring Boot)      │  SSE   │ (Spring Boot)│
+└─────────────┘        └──────────────────────┘        └──────────────┘
+                              │                               │
+                              │                               │
+                              ▼                               ▼
+                        ┌──────────┐                  ┌──────────────┐
+                        │ MongoDB  │                  │ Pipefy API   │
+                        │          │                  │ Calendly API │
+                        └──────────┘                  └──────────────┘
+```
+
+### 1. Frontend (Angular)
+
+Modern web interface where users interact with the assistant via chat. Sends messages and displays responses from Gemini in real-time.
+
+**Technologies**: Angular 20, TypeScript, RxJS, Nginx
+**Port**: 4200
+
+### 2. Conversational AI (Spring Boot)
+
+Main backend that processes conversations using Google Gemini. Maintains conversation history in MongoDB and allows Gemini to use external tools through the MCP Server.
+
+**Technologies**: Spring Boot, Spring AI, MongoDB, MCP Client, Java 21
+**Port**: 8080
+
+### 3. MCP Server (Spring Boot)
+
+Tool server implementing the **Model Context Protocol (MCP)**. Exposes 15 tools for Gemini to perform actions in Pipefy and Calendly. Acts as a bridge between AI and external services.
+
+**Technologies**: Spring Boot, Spring AI MCP Server, GraphQL, WebFlux, Java 21
+**Port**: 8081
+
+### 4. MongoDB
+
+NoSQL database storing conversation history for each user, allowing Gemini to maintain context across sessions.
+
+**Port**: 27017
+
+## Key Features
+
+### Lead Management (Pipefy)
+
+* Create new leads with full details (name, company, phone, email, etc.)
+* List leads by pipeline stage
+* Search leads by name, company, or other criteria
+* Update existing lead information
+* Move leads between stages (Prospecting → Presentation → Proposal → Negotiation → Won)
+* Add comments and notes to leads
+* Set deadlines and due dates
+* Add categorization tags
+* Delete leads when necessary
+
+### Meeting Scheduling (Calendly)
+
+* Generate personalized scheduling links for leads
+* Automatic selection of available time slots
+* Automatic notifications for both parties
+
+### Natural Conversation
+
+* Intuitive chat interface
+* Persistent conversation history
+* Gemini understands context and user intent
+* Natural language responses
+* Automatic execution of actions on integrated systems
+
+## Requirements
+
+* Docker & Docker Compose
+* Google Cloud account (for Gemini API)
+* Pipefy account with API Token
+* Calendly account with API Token
+
+## Setup
+
+1. Clone the repository:
+
+```bash
+git clone <repository-url>
+cd mcp-altus
+```
+
+2. Create a `.env` file in the project root with the following variables:
+
+```env
+# MongoDB
+MONGO_INITDB_DATABASE=conversational_ai
+MONGO_INITDB_ROOT_USERNAME=admin
+MONGO_INITDB_ROOT_PASSWORD=<your-password>
+
+MONGODB_HOST=mongodb
+MONGODB_PORT=27017
+MONGODB_DATABASE=conversational_ai
+MONGODB_USERNAME=admin
+MONGODB_PASSWORD=<your-password>
+
+# Pipefy
+PIPEFY_API_TOKEN=<your-pipefy-token>
+PIPEFY_PIPE_ID=<your-pipe-id>
+
+# Google Gemini
+GEMINI_API_KEY=<your-gemini-api-key>
+
+# MCP
+MCP_CLIENT_ENABLED=true
+MCP_SERVER_URL=http://mcp-server:8081/sse
+
+# Calendly
+CALENDLY_API_TOKEN=<your-calendly-token>
+CALENDLY_USER_URI=<your-user-uri>
+CALENDLY_EVENT_TYPE_URI=<your-event-type-uri>
+```
+
+3. Configure additional credentials if needed:
+
+```bash
+# Create config/credenciais.json if Google Service Account is required
+# IMPORTANT: This file is protected by .gitignore
+```
+
+## Running the Application
+
+### Start all services
+
+```bash
+docker-compose up
+```
+
+### Start individual services
+
+```bash
+docker-compose up mongodb
+docker-compose up mcp-server
+docker-compose up conversational-ai
+docker-compose up frontend
+```
+
+### Access the Application
+
+* **Frontend**: [http://localhost:4200](http://localhost:4200)
+* **Conversational AI API**: [http://localhost:8080](http://localhost:8080)
+* **MCP Server**: [http://localhost:8081](http://localhost:8081)
+* **MongoDB**: localhost:27017
+
+## Example Usage
+
+**Create Lead**
+
+```
+User: Create a lead for João Silva at TechCorp, phone 11999999999, email joao@techcorp.com, industry Technology, value R$ 50000
+Assistant: Lead successfully created! João Silva from TechCorp has been added to the Prospecting stage with ID 123456.
+```
+
+**List Leads**
+
+```
+User: List all leads in the Negotiation stage
+Assistant: Found 3 leads in Negotiation:
+           1. Maria Santos - ABC Corp (R$ 75,000)
+           2. Pedro Oliveira - XYZ Ltda (R$ 120,000)
+           3. Ana Costa - Innovation Inc (R$ 90,000)
+```
+
+**Schedule Meeting**
+
+```
+User: Generate a scheduling link for João Silva at TechCorp
+Assistant: Scheduling link created! Send this link to João Silva:
+           https://calendly.com/your-user/meeting?name=Joao+Silva
+```
+
+## Technologies
+
+**Backend**: Spring Boot 3.5.7, Spring AI, Java 21, MongoDB, GraphQL, WebFlux
+**Frontend**: Angular 20.3, TypeScript 5.9, RxJS 7.8
+**Infrastructure**: Docker & Docker Compose, Nginx
+**Integrations**: Google Gemini, Pipefy, Calendly
